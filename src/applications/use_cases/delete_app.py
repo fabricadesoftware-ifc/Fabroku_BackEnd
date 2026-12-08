@@ -25,7 +25,12 @@ from applications.models import App, AppStatus
 from applications.ownership import claim_app, save_if_owner
 from applications.ports.i_dokku import IDokkuPort
 from applications.ports.i_github import IGitHubPort
-from core.apps.mixins.services.service_dokku import delete_dokku_service, dokku_output_failed, unlink_dokku_service
+from core.apps.mixins.services.service_dokku import (
+    delete_dokku_service,
+    dokku_destroy_failed,
+    dokku_output_failed,
+    unlink_dokku_service,
+)
 from identity.models import User
 from observability.admin_notifications import notify_admins
 from observability.models import AdminNotificationEvent, AppLogManager, LogCategory
@@ -232,7 +237,7 @@ class DeleteAppUseCase:
         failure = None
         try:
             delete_output, _command = delete_dokku_service(self.dokku_port, runtime, dokku_service_name)
-            if dokku_output_failed(delete_output):
+            if dokku_destroy_failed(delete_output):
                 failure = f'Deleção do serviço {dokku_service_name} retornou erro: {delete_output}'
             else:
                 self.log_manager.success(
