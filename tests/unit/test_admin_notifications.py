@@ -75,6 +75,43 @@ def test_linked_service_delete_failure_during_app_delete_notifies_admins():
     assert AdminNotification.objects.filter(event_type=AdminNotificationEvent.SERVICE_DELETE_FAILED).count() == 1
 
 
+def already_gone(kind):
+    def destroy(*args, **kwargs):
+        return f'Failed to execute command: {kind}:destroy x --force\n !     {kind.title()} service x does not exist'
+    return destroy
+
+
+@pytest.mark.parametrize(('service_type', 'method', 'kind'), [
+    ('postgres', 'delete_database', 'postgres'),
+    ('redis', 'delete_redis', 'redis'),
+])
+def test_service_already_gone_does_not_notify(service_type, method, kind):
+    service = ServiceFactory(project=ProjectFactory(), service_type=service_type, container_name='x')
+    dokku = FakeDokkuPort()
+    setattr(dokku, method, already_gone(kind))
+
+    DeleteServiceUseCase(dokku_port=dokku).execute(DeleteServiceCommand(service_id=service.id))
+
+    assert not AdminNotification.objects.exists()
+    service.refresh_from_db()
+    assert service.deleted_at is not None
+
+
+def test_linked_service_already_gone_during_app_delete_does_not_notify():
+    project = ProjectFactory()
+    app = AppFactory(project=project, name_dokku='my-app')
+    ServiceFactory(app=app, project=project, service_type='postgres', container_name='x')
+    dokku = FakeDokkuPort()
+    dokku.create_app('my-app')
+    dokku.delete_database = already_gone('postgres')
+
+    DeleteAppUseCase(dokku_port=dokku, log_manager=AppLogManager(app, task_id='t')).execute(
+        DeleteAppCommand(app_id=app.id)
+    )
+
+    assert not AdminNotification.objects.exists()
+
+
 def make_notifications():
     AdminNotification.objects.create(event_type=AdminNotificationEvent.APP_DELETE_FAILED, title='a')
     AdminNotification.objects.create(event_type=AdminNotificationEvent.SERVICE_DELETE_FAILED, title='b')
