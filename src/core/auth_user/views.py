@@ -3,6 +3,7 @@ import hashlib
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Count, Q
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import action, api_view, permission_classes
@@ -298,6 +299,15 @@ def logout(request):
 
 
 @extend_schema(tags=['auth'])
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def aceitar_termos(request):
+    """LGPD: registra que a pessoa logada aceitou a versão atual dos termos de uso e da privacidade."""
+    User.objects.filter(id=request.user.id).update(termos_versao=settings.TERMOS_VERSAO, termos_aceitos_em=timezone.now())
+    return Response({'termos_aceitos': True, 'termos_versao': settings.TERMOS_VERSAO})
+
+
+@extend_schema(tags=['auth'])
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def check_auth(request):
@@ -309,7 +319,8 @@ def check_auth(request):
         serializer = UserRetrieveSerializer(request.user)
         return Response({
             'authenticated': True,
-            'user': serializer.data,
+            # LGPD: termos_aceitos = aceitou a versão atual dos termos de uso e da privacidade
+            'user': {**serializer.data, 'termos_aceitos': request.user.termos_versao == settings.TERMOS_VERSAO},
         })
 
     return Response(

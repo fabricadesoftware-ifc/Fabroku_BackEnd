@@ -446,3 +446,42 @@ class UserAdminListTests(APITestCase):
 
         self.assertEqual(refreshed_response.status_code, 200)
         self.assertEqual(len(refreshed_response.data), 2)
+
+
+class TermosAceiteTests(APITestCase):
+    """LGPD: aceite dos termos de uso e da política de privacidade."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.user = User.objects.create_user(email='aluno.termos@test.local', password='senha-123', name='Aluno')
+
+    def _check(self):
+        self.client.force_authenticate(user=self.user)
+        return self.client.get('/api/auth/check/')
+
+    def test_check_informa_termos_nao_aceitos_por_padrao(self):
+        response = self._check()
+        self.assertEqual(response.status_code, 200)
+        self.assertIs(response.data['user']['termos_aceitos'], False)
+
+    def test_aceitar_termos_grava_versao_e_data(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.post('/api/auth/termos/aceitar/')
+        self.assertEqual(response.status_code, 200)
+        self.assertIs(response.data['termos_aceitos'], True)
+        self.assertEqual(response.data['termos_versao'], settings.TERMOS_VERSAO)
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.termos_versao, settings.TERMOS_VERSAO)
+        self.assertIsNotNone(self.user.termos_aceitos_em)
+        self.assertIs(self._check().data['user']['termos_aceitos'], True)
+
+    def test_termos_versao_antiga_nao_conta(self):
+        User.objects.filter(id=self.user.id).update(termos_versao='2025-01')
+        self.assertIs(self._check().data['user']['termos_aceitos'], False)
+
+    def test_aceitar_termos_exige_login(self):
+        response = self.client.post('/api/auth/termos/aceitar/')
+        self.assertIn(response.status_code, (401, 403))
+        self.user.refresh_from_db()
+        self.assertIsNone(self.user.termos_aceitos_em)

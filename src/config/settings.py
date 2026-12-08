@@ -165,6 +165,10 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# LGPD: versão atual dos termos de uso e da política de privacidade (front: /termos e /privacidade).
+# Ao mudar o texto, suba a versão (aqui e em src/utils/termos.ts do front): todo mundo aceita de novo.
+TERMOS_VERSAO = '2026-12'
+
 LANGUAGE_CODE = 'pt-br'
 
 TIME_ZONE = 'America/Sao_Paulo'
