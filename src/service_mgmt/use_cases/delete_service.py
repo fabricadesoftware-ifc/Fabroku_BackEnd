@@ -20,7 +20,7 @@ from applications.ports.i_dokku import IDokkuPort
 from core.apps.mixins.services.service_dokku import (
     check_dokku_output,
     delete_dokku_service,
-    dokku_output_failed,
+    dokku_destroy_failed,
     promote_remaining_database_if_needed,
     unlink_dokku_service,
 )
@@ -183,7 +183,7 @@ class DeleteServiceUseCase:
         output, _command = delete_dokku_service(self.dokku_port, runtime, dokku_service_name)
         if log_manager:
             log_manager.dokku(output, category=LogCategory.DATABASE, progress=80)
-        return output if dokku_output_failed(output) else None
+        return output if dokku_destroy_failed(output) else None
 
     def _delete_remote_service(
         self, service: Service, runtime: ServiceRuntime, log_manager: AppLogManager | None

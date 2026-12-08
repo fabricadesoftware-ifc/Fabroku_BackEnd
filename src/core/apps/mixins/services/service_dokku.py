@@ -1,3 +1,4 @@
+import re
 import time
 
 from applications.models import App
@@ -16,6 +17,17 @@ def dokku_output_failed(output: str) -> bool:
         marker in output_lower
         for marker in ('failed', 'ssh connection error', 'ssh command timeout')
     )
+
+
+def dokku_destroy_failed(output: str) -> bool:
+    """Falha de `postgres:destroy`/`redis:destroy`, exceto "service X does not exist".
+
+    Serviço que já não existe no Dokku é o resultado que a deleção quer (idempotente):
+    não é falha nem motivo para avisar os admins.
+    """
+    if not dokku_output_failed(output):
+        return False
+    return not re.search(r'service \S+ does not exist', output, re.IGNORECASE)
 
 
 def check_dokku_output(output: str, operation: str, *, allow_empty: bool = False):
