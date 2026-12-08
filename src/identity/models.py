@@ -24,6 +24,9 @@ class User(AbstractUser):
     password_reset_token = models.CharField(_('Password Reset Token'), max_length=255, blank=True, null=True)
     password_reset_token_created = models.DateTimeField(_('Password Reset Token Created'), blank=True, null=True)
     git_token = models.CharField(max_length=255, null=True, blank=True)
+    # LGPD: versão dos termos de uso/política de privacidade que a pessoa aceitou, e quando
+    termos_versao = models.CharField(_('versão dos termos aceita'), max_length=20, null=True, blank=True)
+    termos_aceitos_em = models.DateTimeField(_('termos aceitos em'), null=True, blank=True)
     is_fabric = models.BooleanField(
         _('membro da fábrica'),
         default=False,

@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.reverse import reverse  # noqa: F811
 from rest_framework.routers import DefaultRouter
 
-from .views import UserViewSet, check_auth, cookie_token_refresh, logout
+from .views import UserViewSet, aceitar_termos, check_auth, cookie_token_refresh, logout
 
 router = DefaultRouter()
 router.register(r'users', UserViewSet, basename='user')
@@ -24,6 +24,7 @@ urlpatterns = [
     path('', include(router.urls)),
     path('', authentication_root, name='user-root'),
     path('check/', check_auth, name='auth-check'),
+    path('termos/aceitar/', aceitar_termos, name='auth-termos-aceitar'),
     path('refresh/', cookie_token_refresh, name='auth-refresh'),
     path('logout/', logout, name='auth-logout'),
 ]
