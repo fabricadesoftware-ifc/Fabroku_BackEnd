@@ -1,6 +1,8 @@
+from datetime import timedelta
 from unittest.mock import Mock, patch
 
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
 from applications.models import App
@@ -218,3 +220,42 @@ class ServiceVisibilityTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data['count'], 1)
         self.assertEqual(response.data['results'][0]['id'], self.service.id)
+
+
+class ServiceOrphanCreateStatusTests(APITestCase):
+    """Criação cuja task morreu (worker reiniciou) não pode ficar 'criando' para sempre."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(email='orfao@example.com', password='senha123', name='Orfao')
+        self.project = Project.objects.create(name='Projeto Orfao')
+        self.project.users.add(self.user)
+        self.client.force_authenticate(user=self.user)
+
+    def _placeholder(self, minutos_atras: int) -> Service:
+        service = Service.objects.create(
+            name='banco', service_type='postgres', password='x', host='provisionando...', port=5432,
+            project=self.project, created_by=self.user, task_id='task-sumiu',
+        )
+        Service.objects.filter(id=service.id).update(created_at=timezone.now() - timedelta(minutes=minutos_atras))
+        return service
+
+    @patch('service_mgmt.views.AsyncResult')
+    def test_task_sumida_depois_do_limite_vira_falha(self, mock_result):
+        mock_result.return_value = Mock(state='PENDING')
+        service = self._placeholder(minutos_atras=60)
+
+        response = self.client.get(f'/api/apps/services/{service.id}/get_service_status/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['state'], 'FAILURE')
+        self.assertTrue(response.data['orphan'])
+
+    @patch('service_mgmt.views.AsyncResult')
+    def test_criacao_recente_continua_em_andamento(self, mock_result):
+        mock_result.return_value = Mock(state='STARTED')
+        service = self._placeholder(minutos_atras=2)
+
+        response = self.client.get(f'/api/apps/services/{service.id}/get_service_status/')
+
+        self.assertEqual(response.data['state'], 'STARTED')
+        self.assertNotIn('orphan', response.data)
