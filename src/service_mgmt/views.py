@@ -1,5 +1,9 @@
+from datetime import timedelta
+
 from celery.result import AsyncResult
+from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
@@ -15,6 +19,22 @@ from service_mgmt.service_types import get_service_runtime
 from service_mgmt.tasks import delete_service_task, link_service_task, unlink_service_task
 
 from .serializers import ServiceSerializer
+
+# Margem sobre o limite da task: passado isso, uma criação sem resultado não termina mais.
+ORPHAN_CREATE_AFTER = timedelta(seconds=settings.CELERY_TASK_TIME_LIMIT + 5 * 60)
+ORPHAN_CREATE_MESSAGE = (
+    'A criação do serviço parou no servidor antes de terminar (o worker pode ter reiniciado). '
+    'Exclua este serviço e crie de novo.'
+)
+
+
+def _is_orphan_create(service: Service, task_state: str) -> bool:
+    """Serviço ainda sem contêiner cuja task de criação sumiu ou nunca terminou."""
+    return (
+        not service.container_name
+        and task_state in {'PENDING', 'STARTED', 'PROGRESS'}
+        and timezone.now() - service.created_at > ORPHAN_CREATE_AFTER
+    )
 
 
 @extend_schema(tags=['services'])
@@ -184,6 +204,9 @@ class ServiceViewSet(ModelViewSet):
             'task_id': task_id,
             'state': task_result.state,
         }
+        if _is_orphan_create(service, task_result.state):
+            response_data.update(state='FAILURE', status=ORPHAN_CREATE_MESSAGE, orphan=True)
+            return Response(response_data)
         if task_result.state == 'PROGRESS':
             response_data.update(task_result.info)
         elif task_result.state == 'SUCCESS':
