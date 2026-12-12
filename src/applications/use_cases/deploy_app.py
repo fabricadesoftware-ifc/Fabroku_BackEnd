@@ -168,6 +168,10 @@ class DeployAppUseCase:
             git_url = git_sync_plan.git_url or app.git
             self.log_manager.info(git_sync_plan.message, category=LogCategory.GIT, progress=10)
 
+            # Deploy manual (painel, CLI) chega sem commit: grava o HEAD da branch, senão
+            # o "Último commit" do app fica vazio até o primeiro push.
+            deployed_sha = cmd.commit_sha or self._branch_head_sha(app, git_sync_plan, requested_by)
+
             output = self._sync_git(dokku_app_name, git_url, app.branch, deploy_id=cmd.task_id)
             if 'Failed' in output or 'failed' in output.lower():
                 safe_output = mask_git_credentials(output)
@@ -199,7 +203,11 @@ class DeployAppUseCase:
                 self.github_port.set_deploy_success(git_token, app.git, cmd.commit_sha, app.name)
 
             app.updated_at = timezone.now()
-            app.save(update_fields=['updated_at'])
+            update_fields = ['updated_at']
+            if deployed_sha and deployed_sha != app.last_commit_sha:
+                app.last_commit_sha = deployed_sha
+                update_fields.append('last_commit_sha')
+            app.save(update_fields=update_fields)
 
             self.log_manager.success('Redeploy concluído com sucesso!', category=LogCategory.DEPLOY, progress=100)
 
@@ -238,6 +246,12 @@ class DeployAppUseCase:
         )
         if _dokku_output_failed(output):
             raise DeploymentFailed(reason=output, step='apply_env_vars')
+
+    def _branch_head_sha(self, app: App, plan: GitSyncPlan, requested_by: User | None) -> str | None:
+        user = plan.token_user or requested_by
+        if not user or not plan.repo_name:
+            return None
+        return self.github_port.get_branch_head_sha(plan.repo_name, app.branch, user_id=user.id)
 
     def _sync_git(self, dokku_app_name: str, git_url: str, branch: str, *, deploy_id: str | None = None) -> str:
         line_count = [0]
