@@ -1,6 +1,6 @@
 import json
 from datetime import timedelta
-from unittest.mock import ANY, Mock, patch
+from unittest.mock import ANY, MagicMock, Mock, patch
 
 from django.core.cache import cache
 from django.db import connection
@@ -1183,6 +1183,45 @@ class ConcurrentAppActionsTests(APITestCase):
         dokku.exists_app.assert_not_called()
         self.app.refresh_from_db()
         self.assertEqual(self.app.task_id, 'task-deploy-ativo')
+
+    def _run_manual_deploy(self, head_sha):
+        from applications.github_integration import GitSyncPlan  # noqa: PLC0415
+        from applications.use_cases.deploy_app import DeployAppCommand, DeployAppUseCase  # noqa: PLC0415
+
+        dokku = MagicMock()
+        dokku.exists_app.return_value = True
+        dokku.sync_git_streaming.return_value = '=====> Application deployed'
+        dokku.get_app_domain.return_value = 'app.class.fabricadesoftware.ifc.edu.br'
+        github = Mock()
+        github.get_branch_head_sha.return_value = head_sha
+        plan = GitSyncPlan(
+            ok=True, git_url=self.app.git, strategy='public', message='ok',
+            token_user=self.user, repo_name='fabroku-exemplos/django-minimo',
+        )
+        use_case = DeployAppUseCase(
+            dokku_port=dokku, github_port=github, log_manager=Mock(),
+            reconcile_webhook=Mock(), resolve_sync_plan=Mock(return_value=plan),
+        )
+        with patch('applications.use_cases.deploy_app.reapply_saved_process_scales', return_value=False):
+            use_case.execute(DeployAppCommand(app_id=self.app.id, task_id='task-deploy-ativo'))
+        return github
+
+    def test_manual_deploy_records_branch_head_as_last_commit(self):
+        github = self._run_manual_deploy('a1b2c3d4e5f60718293a4b5c6d7e8f9012345678')
+
+        github.get_branch_head_sha.assert_called_once_with(
+            'fabroku-exemplos/django-minimo', self.app.branch, user_id=self.user.id,
+        )
+        self.app.refresh_from_db()
+        self.assertEqual(self.app.last_commit_sha, 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678')
+
+    def test_manual_deploy_keeps_last_commit_when_head_is_unknown(self):
+        App.objects.filter(id=self.app.id).update(last_commit_sha='0000000aaaaaaa')
+
+        self._run_manual_deploy(None)
+
+        self.app.refresh_from_db()
+        self.assertEqual(self.app.last_commit_sha, '0000000aaaaaaa')
 
     # A-03: push com app ocupado vira redeploy pendente; o ultimo push vence.
     @patch('applications.tasks.deploy_app_task.apply_async')
