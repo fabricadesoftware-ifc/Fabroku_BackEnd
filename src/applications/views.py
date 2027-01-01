@@ -241,11 +241,12 @@ def _find_project_user_for_github_repo(app: App, preferred_user=None, *, require
                 'status': e.status,
                 'message': str(e.data),
             })
-        except Exception as e:
+        except Exception:
+            logger.exception('Falha inesperada ao acessar o GitHub para o app %s', app.id)
             attempts.append({
                 'user': _display_user(project_user),
                 'status': 'unexpected',
-                'message': str(e),
+                'message': 'Falha inesperada ao acessar o GitHub.',
             })
 
     return None, None, attempts
@@ -540,8 +541,10 @@ class AppViewSet(ModelViewSet):
                         app, 'RESTARTING', manage_app_task, app_id=app.id, action='restart'
                     )
             except Exception as exc:
+                # So o tipo: a mensagem pode conter o comando com os valores das variaveis.
+                logger.error('Falha ao sincronizar variaveis do app %s: %s', app.id, type(exc).__name__)
                 return Response(
-                    {'error': f'Nao foi possivel sincronizar variaveis: {exc}'},
+                    {'error': 'Nao foi possivel sincronizar variaveis no Dokku.'},
                     status=status.HTTP_502_BAD_GATEWAY,
                 )
         else:
@@ -582,9 +585,10 @@ class AppViewSet(ModelViewSet):
         if refresh:
             try:
                 sync_app_process_scales_from_dokku(app, DokkuAdapter())
-            except Exception as exc:
+            except Exception:
+                logger.exception('Falha ao sincronizar processos do app %s', app.id)
                 return Response(
-                    {'error': f'Nao foi possivel sincronizar processos: {exc}'},
+                    {'error': 'Nao foi possivel sincronizar processos.'},
                     status=status.HTTP_502_BAD_GATEWAY,
                 )
 
@@ -626,9 +630,10 @@ class AppViewSet(ModelViewSet):
 
         try:
             sync_app_process_scales_from_dokku(app, DokkuAdapter())
-        except Exception as exc:
+        except Exception:
+            logger.exception('Falha ao sincronizar processos do app %s antes de escalar', app.id)
             return Response(
-                {'error': f'Nao foi possivel sincronizar processos antes de escalar: {exc}'},
+                {'error': 'Nao foi possivel sincronizar processos antes de escalar.'},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
@@ -1318,8 +1323,9 @@ class AppViewSet(ModelViewSet):
                             'Verifique se ao menos um membro tem permissao de Webhooks no repositorio.'
                         ),
                     }
-            except Exception as e:
-                diag['checks']['webhook_exists'] = {'ok': False, 'message': f'Erro ao acessar GitHub API: {e}'}
+            except Exception:
+                logger.exception('Falha ao diagnosticar o webhook do app %s', app.id)
+                diag['checks']['webhook_exists'] = {'ok': False, 'message': 'Erro ao acessar a API do GitHub.'}
 
         # 6. Verificar último commit e testar commit status
         if repo_for_status:
@@ -1341,8 +1347,12 @@ class AppViewSet(ModelViewSet):
                     if fabroku_statuses
                     else f'Nenhum status fabroku/deploy no commit {sha[:7]}.',
                 }
-            except Exception as e:
-                diag['checks']['last_commit'] = {'ok': False, 'message': str(e)}
+            except Exception:
+                logger.exception('Falha ao ler o ultimo commit do app %s', app.id)
+                diag['checks']['last_commit'] = {
+                    'ok': False,
+                    'message': 'Nao foi possivel ler o ultimo commit no GitHub.',
+                }
 
         return Response(diag)
 
@@ -1421,8 +1431,9 @@ class AppViewSet(ModelViewSet):
                 }
                 return Response(result)
 
-        except Exception as e:
-            result['unexpected_error'] = str(e)
+        except Exception:
+            logger.exception('Falha inesperada ao testar o commit status do app %s', app.id)
+            result['unexpected_error'] = 'Falha inesperada ao acessar o GitHub.'
 
         return Response(result)
 
@@ -1478,11 +1489,12 @@ class AppViewSet(ModelViewSet):
             if cache_ttl:
                 cache.set(cache_key, payload, cache_ttl)
             return Response(payload)
-        except Exception as e:
+        except Exception:
+            logger.exception('Falha ao buscar o ultimo commit do app %s', app.id)
             payload = {
                 'sha': app.last_commit_sha,
                 'sha_short': app.last_commit_sha[:7],
-                'error': str(e),
+                'error': 'Nao foi possivel buscar o commit no GitHub.',
             }
             if cache_ttl:
                 cache.set(cache_key, payload, cache_ttl)

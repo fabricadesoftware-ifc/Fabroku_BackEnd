@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import time
 import uuid
 
@@ -28,6 +29,8 @@ from .logstream import (
 )
 from .serializers import AppLogSerializer
 from .ssh_audit import ssh_audit_context
+
+logger = logging.getLogger(__name__)
 
 
 class ServerSentEventRenderer(BaseRenderer):
@@ -126,8 +129,9 @@ class AppLogViewSet(viewsets.ReadOnlyModelViewSet):
                 dokku = DokkuAdapter()
                 output = dokku.logs_app(app.name_dokku, num_lines=num)
             lines = [ln.strip() for ln in (output or '').split('\n') if ln.strip()]
-        except Exception as e:
-            return Response({'lines': [], 'error': str(e)}, status=500)
+        except Exception:
+            logger.exception('Falha ao buscar os logs do app %s', app.id)
+            return Response({'lines': [], 'error': 'Não foi possível buscar os logs no Dokku.'}, status=500)
 
         return Response({'lines': lines})
 

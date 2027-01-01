@@ -170,6 +170,7 @@ class DeleteAppUseCase:
                 )
                 return None
         except Exception:
+            # Sem conseguir confirmar no Dokku, vale a falha original.
             pass
         return failure
 

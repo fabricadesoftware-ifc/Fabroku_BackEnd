@@ -17,7 +17,7 @@ from .config import clear_credentials, get_api_url, is_authenticated, set_creden
 def _find_free_port() -> int:
     """Encontra uma porta livre no sistema."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(('', 0))
+        s.bind(('127.0.0.1', 0))
         return s.getsockname()[1]
 
 

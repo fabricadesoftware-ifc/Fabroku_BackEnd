@@ -7,7 +7,6 @@ class DokkuPsMixin:
     @abstractmethod
     def _run_command(self, command: str) -> str:
         """Executa um comando no servidor Dokku."""
-        ...
 
     def ps_inspect(self, app_name: str) -> str:
         """

@@ -15,7 +15,6 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
     list_display = ['id', 'email', 'name', 'is_active', 'is_staff', 'is_superuser', 'is_fabric', 'date_joined']
     list_filter = ['is_active', 'is_staff', 'is_superuser', 'is_fabric', 'date_joined']
     search_fields = ['email', 'name']
-    ordering = ['id']
     readonly_fields = ['date_joined', 'last_login', 'termos_versao', 'termos_aceitos_em']
 
     # Remove username dos campos (não usamos)

@@ -647,7 +647,6 @@ def _run_interactive_command_loop(
                         sensitive_values=sensitive_values,
                         output_state=output_state,
                     )
-                    buffer = ''
                 break
 
             time.sleep(INTERACTIVE_RUN_POLL_INTERVAL)

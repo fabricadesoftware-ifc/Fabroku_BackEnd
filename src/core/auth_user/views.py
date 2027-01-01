@@ -1,4 +1,5 @@
 import hashlib
+import logging
 
 from django.conf import settings
 from django.core.cache import cache
@@ -20,6 +21,8 @@ from infrastructure.adapters.utils.git_callback import set_auth_cookies
 from infrastructure.cache_versioning import ADMIN_USERS_LIST_CACHE_NAMESPACE, build_versioned_cache_key, get_cache_ttl
 
 from .serializers import UserAdminSerializer, UserRetrieveSerializer, UserSerializer
+
+logger = logging.getLogger(__name__)
 
 
 @extend_schema(tags=['users'])
@@ -244,7 +247,8 @@ def cookie_token_refresh(request):
                 try:
                     refresh.blacklist()
                 except Exception:
-                    pass
+                    # Melhor esforço: o token antigo ainda expira sozinho.
+                    logger.warning('Falha ao invalidar o refresh token antigo', exc_info=True)
 
             new_refresh = RefreshToken.for_user(user)
             access_token = str(new_refresh.access_token)
@@ -257,9 +261,9 @@ def cookie_token_refresh(request):
 
         return response
 
-    except (InvalidToken, TokenError) as e:
+    except (InvalidToken, TokenError):
         return Response(
-            {'error': 'Token inválido ou expirado', 'detail': str(e)},
+            {'error': 'Token inválido ou expirado'},
             status=status.HTTP_401_UNAUTHORIZED,
         )
 

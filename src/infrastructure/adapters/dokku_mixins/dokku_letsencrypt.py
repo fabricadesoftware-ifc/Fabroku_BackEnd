@@ -7,7 +7,6 @@ class DokkuLetsencryptMixin:
     @abstractmethod
     def _run_command(self, command: str) -> str:
         """Run a Dokku command."""
-        ...
 
     def active_letsencrypt(self, app_name: str) -> str:
         """Activate Let's Encrypt for a Dokku application."""

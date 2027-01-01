@@ -67,6 +67,7 @@ class ParamikoInteractiveChannel:
         try:
             self._stdin.close()
         except Exception:
+            # O canal pode já estar fechado; o client é fechado logo abaixo.
             pass
         self._client.close()
 

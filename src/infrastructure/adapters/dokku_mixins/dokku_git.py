@@ -86,22 +86,18 @@ class DokkuGitMixin:
     @abstractmethod
     def _run_command(self, command: str, *, audit: bool = True) -> str:
         """Executa um comando no servidor Dokku."""
-        ...
 
     @abstractmethod
     def _run_command_streaming(self, command: str) -> Generator[str, None, int]:
         """Executa um comando SSH e faz yield de cada linha."""
-        ...
 
     @abstractmethod
     def _run_command_bytes_streaming(self, command: str, *, idle_timeout: float) -> Generator[bytes, None, int]:
         """Executa um comando SSH sem PTY e faz yield do stdout cru; erros de conexão sobem."""
-        ...
 
     @abstractmethod
     def exists_app(self, app_name: str) -> bool:
         """Verifica se uma aplicação existe."""
-        ...
 
     def sync_git(self, app_name: str, git_url: str, branch: str = 'main') -> str:
         """Sincroniza repositório Git com aplicação Dokku."""

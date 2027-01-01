@@ -20,6 +20,11 @@ logger = logging.getLogger(__name__)
 WEBHOOK_DELIVERY_CACHE_TTL_SECONDS = 24 * 60 * 60
 
 
+def _log_safe(value, max_length: int = 200) -> str:
+    """Valor vindo da requisicao, sem quebras de linha, para nao forjar linhas no log."""
+    return str(value).replace('\r', '').replace('\n', '')[:max_length]
+
+
 def verify_github_signature(payload_body: bytes, signature: str | None, secret: str) -> bool:
     """Verifica a assinatura HMAC do webhook do GitHub."""
     if not signature:
@@ -119,10 +124,10 @@ def github_webhook(request, app_id: int):
                 timeout=WEBHOOK_DELIVERY_CACHE_TTL_SECONDS,
             )
         except Exception:
-            logger.exception('Falha ao verificar deduplicacao da entrega GitHub %s', delivery_id)
+            logger.exception('Falha ao verificar deduplicacao da entrega GitHub %s', _log_safe(delivery_id))
         else:
             if not is_new_delivery:
-                logger.info('Entrega GitHub duplicada ignorada: delivery=%s app=%s', delivery_id, app.name)
+                logger.info('Entrega GitHub duplicada ignorada: delivery=%s app=%s', _log_safe(delivery_id), app.name)
                 return JsonResponse({
                     'status': 'duplicate',
                     'message': 'Entrega do GitHub ja processada.',
@@ -137,8 +142,8 @@ def github_webhook(request, app_id: int):
         'Webhook recebido: app=%s branch=%s commit=%s pusher=%s',
         app.name,
         branch,
-        commit[:7] if commit else 'N/A',
-        pusher,
+        _log_safe(commit[:7]) if commit else 'N/A',
+        _log_safe(pusher),
     )
 
     if app.status == AppStatus.DELETING:
@@ -163,7 +168,7 @@ def github_webhook(request, app_id: int):
             try:
                 cache.delete(delivery_key)
             except Exception:
-                logger.exception('Falha ao liberar entrega GitHub apos erro de enfileiramento: %s', delivery_id)
+                logger.exception('Falha ao liberar entrega GitHub apos erro de enfileiramento: %s', _log_safe(delivery_id))
         raise
 
     logger.info('Task de redeploy disparada: task_id=%s app=%s', task_id, app.name)

@@ -7,7 +7,6 @@ class DokkuConfigMixin:
     @abstractmethod
     def _run_command(self, command: str) -> str:
         """Executa um comando no servidor Dokku."""
-        ...
 
     def set_config(self, app_name: str, env_vars: Dict[str, str], no_restart: bool = False) -> str:
         """Configura variáveis de ambiente para uma aplicação."""

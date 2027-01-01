@@ -7,7 +7,7 @@ from observability.models import AppLogManager, LogCategory
 
 class ServiceConfigAdapter(Protocol):
     def get_config(self, app_name: str, key: str) -> str:
-        ...
+        """Valor de uma variável de ambiente do app no Dokku."""
 
 
 INVALID_CONFIG_URL_MARKERS = (
