@@ -8,7 +8,6 @@ class DokkuRedisMixin:
     @abstractmethod
     def _run_command(self, command: str) -> str:
         """Executa um comando no servidor Dokku."""
-        ...
 
     def create_redis(self, service_name: str) -> str:
         """Cria uma instância do serviço Redis."""

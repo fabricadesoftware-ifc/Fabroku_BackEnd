@@ -1,7 +1,6 @@
 import asyncio
 import json
 from contextlib import suppress
-from json import JSONDecodeError
 from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
@@ -262,7 +261,7 @@ class InteractiveSessionConsumer:
 
         try:
             parsed = json.loads(raw_content)
-        except (JSONDecodeError, TypeError):
+        except (json.JSONDecodeError, TypeError):
             return None
 
         return parsed if isinstance(parsed, dict) else None

@@ -8,12 +8,10 @@ class DokkuPostgresMixin:
     @abstractmethod
     def _run_command(self, command: str) -> str:
         """Executa um comando no servidor Dokku."""
-        ...
 
     @abstractmethod
     def _run_command_with_stdin(self, command: str, stdin_data: str) -> str:
         """Executa um comando no servidor Dokku enviando dados via stdin."""
-        ...
 
     def create_database(
         self,

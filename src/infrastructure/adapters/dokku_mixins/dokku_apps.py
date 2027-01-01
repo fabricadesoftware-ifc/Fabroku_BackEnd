@@ -20,7 +20,6 @@ class DokkuAppsMixin:
     @abstractmethod
     def _run_command(self, command: str) -> str:
         """Executa um comando no servidor Dokku."""
-        ...
 
     def create_app(self, app_name: str) -> str:
         """Cria uma nova aplicação no Dokku."""

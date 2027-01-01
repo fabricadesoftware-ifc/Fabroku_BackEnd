@@ -8,17 +8,14 @@ class DokkuRunMixin:
     @abstractmethod
     def _run_command(self, command: str) -> str:
         """Executa um comando no servidor Dokku."""
-        ...
 
     @abstractmethod
     def _run_command_streaming(self, command: str) -> Generator[str, None, int]:
         """Executa um comando SSH com streaming."""
-        ...
 
     @abstractmethod
     def _run_command_with_stdin(self, command: str, stdin_data: str) -> str:
         """Executa um comando SSH enviando dados no stdin."""
-        ...
 
     def run_in_app(self, app_name: str, command: str) -> str:
         """

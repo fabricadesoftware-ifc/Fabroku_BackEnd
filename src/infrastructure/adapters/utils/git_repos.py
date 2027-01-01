@@ -1,8 +1,11 @@
+import logging
 import re
 
 import requests
 from django.http import JsonResponse
 from rest_framework.decorators import api_view
+
+logger = logging.getLogger(__name__)
 
 
 @api_view(['GET'])
@@ -25,9 +28,10 @@ def get_git_repos_func(git_token):
                 {'status': 'error', 'message': 'Failed to obtain repositories from GitHub.'}, status=400
             )  # noqa: E501
         return JsonResponse(repos_res.json(), safe=False)
-    except Exception as e:
+    except Exception:
+        logger.exception('Falha ao listar repositorios do GitHub')
         return JsonResponse(
-            {'status': 'error', 'message': 'An error occurred while fetching repositories.', 'error': str(e)},
+            {'status': 'error', 'message': 'An error occurred while fetching repositories.'},
             status=500,
         )  # noqa: E501
 
@@ -72,9 +76,10 @@ def _fetch_branch_names(git_token, full_name: str) -> list[str] | None:
 def get_git_branches_func(git_token, full_name: str):
     try:
         branches = _fetch_branch_names(git_token, full_name)
-    except Exception as e:
+    except Exception:
+        logger.exception('Falha ao listar branches do GitHub')
         return JsonResponse(
-            {'status': 'error', 'message': 'An error occurred while fetching branches.', 'error': str(e)},
+            {'status': 'error', 'message': 'An error occurred while fetching branches.'},
             status=500,
         )
     if branches is None:

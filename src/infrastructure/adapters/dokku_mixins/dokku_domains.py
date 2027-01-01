@@ -5,7 +5,6 @@ class DokkuDomainsMixin:
     @abstractmethod
     def _run_command(self, command: str) -> str:
         """Executa um comando no servidor Dokku."""
-        ...
 
     def set_domain(self, app_name: str, domain: str) -> str:
         """Define o domínio para a aplicação Dokku."""

@@ -61,6 +61,11 @@ preview = true
 quote-style = 'single'
 
 
+# O autobahn pede cbor2 5.9 só no PyPy e >=6.1 no CPython; o PDM não resolve os dois juntos.
+# O Fabroku só roda em CPython.
+[tool.pdm.resolution.overrides]
+cbor2 = ">=6.1.0"
+
 [tool.pdm.scripts]
 dev = "python src/manage.py runserver"
 runserver = "python src/manage.py runserver"

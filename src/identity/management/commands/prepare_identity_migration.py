@@ -3,7 +3,6 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from django.db.migrations.recorder import MigrationRecorder
 
-
 TARGET_MIGRATION = ("identity", "0001_initial")
 ADMIN_MIGRATION = ("admin", "0001_initial")
 

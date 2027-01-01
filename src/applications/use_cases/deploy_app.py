@@ -233,6 +233,7 @@ class DeployAppUseCase:
                         progress=3,
                     )
                 except Exception:
+                    # Melhor esforço: se o banco não subir, o próprio deploy mostra o erro.
                     pass
 
     def _apply_env_vars(self, dokku_app_name: str, env_vars: dict[str, str]) -> None:

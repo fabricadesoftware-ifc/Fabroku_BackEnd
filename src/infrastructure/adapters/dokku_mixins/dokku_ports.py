@@ -5,7 +5,6 @@ class DokkuPortsMixin:
     @abstractmethod
     def _run_command(self, command: str) -> str:
         """Executa um comando no servidor Dokku."""
-        ...
 
     def set_port(self, app_name: str, port_out: int = 80, port_in: int = 5000, protocol: str = 'http') -> bool:
         """Define a porta para a aplicação Dokku."""

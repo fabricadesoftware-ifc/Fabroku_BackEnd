@@ -108,4 +108,5 @@ class ManageAppUseCase:
                 try:
                     self.dokku_port.start_database(svc.container_name)
                 except Exception:
+                    # Melhor esforço: o start/restart do app segue e mostra o erro real.
                     pass
